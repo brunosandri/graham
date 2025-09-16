@@ -1,0 +1,146 @@
+openapi: 3.0.1
+info:
+  title: Graham Data API
+  version: "1.0.0"
+servers:
+  - url: https://RENDER_URL_REPLACE_ME
+paths:
+  /quote:
+    get:
+      operationId: get_quote
+      summary: Get latest price for a ticker
+      parameters:
+        - in: query
+          name: ticker
+          required: true
+          schema:
+            type: string
+          description: Stock ticker, e.g. PETR4 or PETR4.SA
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        "4XX":
+          description: Error
+  /fundamentals:
+    get:
+      operationId: get_fundamentals
+      summary: Get basic fundamentals like P/E and P/B
+      parameters:
+        - in: query
+          name: ticker
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fundamentals'
+  /timeseries:
+    get:
+      operationId: get_timeseries
+      summary: Historical OHLCV
+      parameters:
+        - in: query
+          name: ticker
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: period
+          required: false
+          schema:
+            type: string
+            enum: [1mo,3mo,6mo,1y,2y,5y,10y,ytd,max]
+            default: 1y
+        - in: query
+          name: interval
+          required: false
+          schema:
+            type: string
+            enum: [1d,1wk,1mo]
+            default: 1d
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeSeries'
+  /graham_check:
+    get:
+      operationId: graham_check
+      summary: Apply simplified Benjamin Graham filters
+      parameters:
+        - in: query
+          name: ticker
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GrahamCheck'
+components:
+  schemas:
+    Quote:
+      type: object
+      properties:
+        ticker: { type: string }
+        price: { type: number }
+        currency: { type: string, nullable: true }
+        as_of: { type: string, nullable: true }
+      required: [ticker, price]
+    Fundamentals:
+      type: object
+      properties:
+        ticker: { type: string }
+        pe: { type: number, nullable: true }
+        pb: { type: number, nullable: true }
+        dividendYield: { type: number, nullable: true }
+        marketCap: { type: number, nullable: true }
+        currency: { type: string, nullable: true }
+        updated: { type: string, nullable: true }
+      required: [ticker]
+    Candle:
+      type: object
+      properties:
+        datetime: { type: string }
+        open: { type: number }
+        high: { type: number }
+        low: { type: number }
+        close: { type: number }
+        volume: { type: number }
+      required: [datetime, open, high, low, close, volume]
+    TimeSeries:
+      type: object
+      properties:
+        ticker: { type: string }
+        period: { type: string }
+        interval: { type: string }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candle'
+      required: [ticker, period, interval, data]
+    GrahamCheck:
+      type: object
+      properties:
+        ticker: { type: string }
+        ok_pe: { type: boolean, nullable: true }
+        ok_pb: { type: boolean, nullable: true }
+        rule_225: { type: boolean, nullable: true }
+        score: { type: integer }
+        verdict: { type: string }
+        details:
+          $ref: '#/components/schemas/Fundamentals'
+      required: [ticker, score, verdict, details]
